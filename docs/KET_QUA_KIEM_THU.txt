@@ -1,0 +1,83 @@
+test_custom_credentials_replace_demo (test_auth.AuthTests.test_custom_credentials_replace_demo) ... ok
+test_demo_login (test_auth.AuthTests.test_demo_login) ... ok
+test_incomplete_config_fails_closed (test_auth.AuthTests.test_incomplete_config_fails_closed) ... ok
+test_logout_clears_profile_and_login (test_auth.AuthTests.test_logout_clears_profile_and_login) ... ok
+test_wrong_credentials (test_auth.AuthTests.test_wrong_credentials) ... ok
+test_average (test_core.TestCore.test_average) ... ok
+test_batch_and_personal (test_core.TestCore.test_batch_and_personal) ... ok
+test_boundary_and_ties (test_core.TestCore.test_boundary_and_ties) ... ok
+test_charts (test_core.TestCore.test_charts) ... ok
+test_dataset (test_core.TestCore.test_dataset) ... ok
+test_metrics (test_core.TestCore.test_metrics) ... ok
+test_validation (test_core.TestCore.test_validation) ... ok
+test_bad_parameters (test_experiments.TestExperiments.test_bad_parameters) ... ok
+test_comparison (test_experiments.TestExperiments.test_comparison) ... ok
+test_default_forest (test_experiments.TestExperiments.test_default_forest) ... ok
+test_default_tree (test_experiments.TestExperiments.test_default_tree) ... ok
+test_partition (test_experiments.TestExperiments.test_partition) ... ok
+test_all_demo_sources_agree (test_final_review.FinalReviewTests.test_all_demo_sources_agree) ... ok
+test_bundle_signature_changes_for_model_and_metrics (test_final_review.FinalReviewTests.test_bundle_signature_changes_for_model_and_metrics) ... ok
+test_busy_port_has_clear_error (test_final_review.FinalReviewTests.test_busy_port_has_clear_error) ... ok
+test_complete_profile_matches_both_model_inputs (test_final_review.FinalReviewTests.test_complete_profile_matches_both_model_inputs) ... ok
+test_data_generation_is_reproducible_without_touching_original (test_final_review.FinalReviewTests.test_data_generation_is_reproducible_without_touching_original) ... ok
+test_empty_or_space_padded_duplicate_training_ids (test_final_review.FinalReviewTests.test_empty_or_space_padded_duplicate_training_ids) ... ok
+test_holdout_disjoint_and_stratified (test_final_review.FinalReviewTests.test_holdout_disjoint_and_stratified) ... ok
+test_metrics_reject_incomplete_or_inconsistent_fields (test_final_review.FinalReviewTests.test_metrics_reject_incomplete_or_inconsistent_fields) ... ok
+test_missing_is_not_zero_and_invalid_csv_not_imputed (test_final_review.FinalReviewTests.test_missing_is_not_zero_and_invalid_csv_not_imputed) ... ok
+test_retraining_reproduces_saved_evaluation (test_final_review.FinalReviewTests.test_retraining_reproduces_saved_evaluation) ... ok
+test_atomic_write_failure_preserves_old (test_release.ReleaseTests.test_atomic_write_failure_preserves_old) ... ok
+test_broken_metrics (test_release.ReleaseTests.test_broken_metrics) ... ok
+test_cache_valid (test_release.ReleaseTests.test_cache_valid) ... ok
+test_corrupt_model_invalidates_cache (test_release.ReleaseTests.test_corrupt_model_invalidates_cache) ... ok
+test_data_change_invalidates_cache (test_release.ReleaseTests.test_data_change_invalidates_cache) ... ok
+test_demo_copy (test_release.ReleaseTests.test_demo_copy) ... ok
+test_demo_csv_matches (test_release.ReleaseTests.test_demo_csv_matches) ... ok
+test_demo_four_groups (test_release.ReleaseTests.test_demo_four_groups) ... ok
+test_demo_numeric_widget_types (test_release.ReleaseTests.test_demo_numeric_widget_types) ... ok
+test_demo_partial_zero (test_release.ReleaseTests.test_demo_partial_zero) ... ok
+test_demo_tie (test_release.ReleaseTests.test_demo_tie) ... ok
+test_duplicate_training_id (test_release.ReleaseTests.test_duplicate_training_id) ... ok
+test_invalid_demo (test_release.ReleaseTests.test_invalid_demo) ... ok
+test_invalid_training_labels (test_release.ReleaseTests.test_invalid_training_labels) ... ok
+test_start_arguments (test_release.ReleaseTests.test_start_arguments) ... ok
+test_csv_export_safety (test_v2.TestV2.test_csv_export_safety) ... ok
+test_csv_import (test_v2.TestV2.test_csv_import) ... ok
+test_csv_invalid (test_v2.TestV2.test_csv_invalid) ... ok
+test_export_ranking (test_v2.TestV2.test_export_ranking) ... ok
+test_filter (test_v2.TestV2.test_filter) ... ok
+test_roadmaps (test_v2.TestV2.test_roadmaps) ... ok
+test_ties (test_v2.TestV2.test_ties) ... ok
+test_top_three (test_v2.TestV2.test_top_three) ... ok
+test_all_missing (test_v5.TestV5.test_all_missing) ... ok
+test_batch_bad_value_rejected (test_v5.TestV5.test_batch_bad_value_rejected) ... ok
+test_batch_no_prediction_for_empty (test_v5.TestV5.test_batch_no_prediction_for_empty) ... ok
+test_batch_partial (test_v5.TestV5.test_batch_partial) ... ok
+test_complete_matches_training (test_v5.TestV5.test_complete_matches_training) ... ok
+test_cv_metrics (test_v5.TestV5.test_cv_metrics) ... ok
+test_forest_votes (test_v5.TestV5.test_forest_votes) ... ok
+test_partial_invalid (test_v5.TestV5.test_partial_invalid) ... ok
+test_path_real_nodes (test_v5.TestV5.test_path_real_nodes) ... ok
+test_predictions_match_models (test_v5.TestV5.test_predictions_match_models) ... ok
+test_tree_figure (test_v5.TestV5.test_tree_figure) ... ok
+test_zero_not_missing (test_v5.TestV5.test_zero_not_missing) ... ok
+
+----------------------------------------------------------------------
+Ran 62 tests in 5.863s
+
+OK
+IT Career Analytics - Core Edition diagnostics
+Python: 3.13.5
+pandas: 2.2.3
+numpy: 2.3.5
+sklearn: 1.8.0
+plotly: 6.5.2
+joblib: 1.5.3
+Decision Tree: 63.33% (verified on held-out data)
+Random Forest: 73.33% (verified on held-out data)
+Highest-score rule: 76.67%
+Data: 600 synthetic rows. Model files and data hashes: OK.
+Demo cases, missing grades, both models, charts: OK.
+PASS: core diagnostics. Browser layout is not tested by this command.
+Streamlit import intentionally skipped (--core-only).
+
+Streamlit: not installed; pip found no distribution in this environment. AppTest and browser QA not run.
