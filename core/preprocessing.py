@@ -91,6 +91,9 @@ def analyze_students(df, model):
     result["diem_tb_12_mon"] = validate_scores(df).mean(axis=1).round(2)
     result["nhom_noi_bat"] = features.apply(lambda r: ", ".join(GROUP_NAMES[g] for g in strongest_groups(r)), axis=1)
     result["nhom_can_cai_thien"] = features.apply(lambda r: ", ".join(GROUP_NAMES[g] for g in weakest_groups(r)), axis=1)
+    balanced = features.max(axis=1).eq(features.min(axis=1))
+    result.loc[balanced, "nhom_noi_bat"] = "Bốn nhóm đồng điểm"
+    result.loc[balanced, "nhom_can_cai_thien"] = "Không có nhóm thấp hơn"
     # Hiển thị tất cả hướng đồng hạng; quy tắc chọn 1 nhãn chỉ dùng để tính Accuracy.
     result["goi_y_theo_diem"] = features.apply(
         lambda r: " | ".join(CAREER_BY_GROUP[g] for g in strongest_groups(r)), axis=1)

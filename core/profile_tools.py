@@ -1,5 +1,6 @@
 """Xử lý hồ sơ, điểm thiếu và giải thích hai mô hình."""
 import math
+from core.feedback import feedback_text
 import pandas as pd
 from core.preprocessing import GROUPS, FEATURES, SCORE_COLUMNS, SUBJECTS, GROUP_NAMES, group_scores, analyze_students
 
@@ -92,11 +93,13 @@ def batch_with_missing(df,model):
     if df.empty or not df.columns.is_unique or any(c not in df.columns for c in SCORE_COLUMNS):
         raise ValueError('CSV cần có dữ liệu và đủ 12 cột điểm, không trùng tên.')
     records=[]
+    summaries=[]
     for i,(_,row) in enumerate(df.iterrows()):
         try:
             summary=summarize({c:row[c] for c in SCORE_COLUMNS},exact=False)
         except ValueError as err:
             raise ValueError(f'Dòng dữ liệu {i+1}: {err}') from None
+        summaries.append(summary)
         records.append({'ma_sinh_vien':str(row['ma_sinh_vien']) if 'ma_sinh_vien' in df else f'SV{i+1:03d}',
                         **summary['groups'],'so_mon_co_diem':summary['n'],'diem_tb_12_mon':summary['mean'],
                         **{f'so_mon_{g}':summary['counts'][g] for g in FEATURES},
@@ -110,4 +113,8 @@ def batch_with_missing(df,model):
         complete['top_huong_theo_diem']=ranking_export(complete[FEATURES])
         for col in FEATURES+['diem_tb_12_mon','nhom_noi_bat','nhom_can_cai_thien','goi_y_theo_diem','goi_y_mo_hinh','top_huong_theo_diem']:
             result.loc[full,col]=complete[col]
+    # Dùng đúng số đã làm tròn trong bảng để nhận xét khớp với trang cá nhân.
+    for summary, groups in zip(summaries, result[FEATURES].to_dict("records")):
+        summary["groups"] = groups
+    result["nhan_xet"] = [feedback_text(summary) for summary in summaries]
     return result

@@ -11,7 +11,7 @@ from ui.ui_style import hero
 
 
 def training_page():
-    hero('Phòng thực nghiệm Machine Learning', 'Tự huấn luyện hai thuật toán, thay đổi tham số và so sánh kết quả trên cùng tập huấn luyện.')
+    hero('Huấn luyện mô hình', 'Chọn thuật toán và thay đổi tham số để so sánh kết quả kiểm định chéo.')
     data = pd.read_csv(DATA_PATH)
     signature = file_sha256(DATA_PATH)
     if st.session_state.get('lab_data_signature') != signature:
@@ -20,9 +20,9 @@ def training_page():
         st.session_state.lab_data_signature = signature
     n = len(data)
     n_test = (n+4)//5
-    for col,label,value in zip(st.columns(4),['Hồ sơ mô phỏng','Đặc trưng','Train','Test giữ riêng'],[n,4,n-n_test,n_test]):
+    for col,label,value in zip(st.columns(4),['Hồ sơ mô phỏng','Đặc trưng','Huấn luyện','Kiểm thử riêng'],[n,4,n-n_test,n_test]):
         col.metric(label,value)
-    st.caption('Cùng cách chia phân tầng 80/20, seed 42. Mỗi lần thử dùng 5-fold CV trên train; không dùng test để chọn tham số.')
+    st.caption('Chia dữ liệu theo tỷ lệ 80/20 với seed 42. Kiểm định chéo 5 phần (CV) chỉ dùng tập huấn luyện.')
     left,right=st.columns([1,1.5],gap='large')
     with left:
         with st.container(border=True):
@@ -34,7 +34,7 @@ def training_page():
             if unlimited: depth=None
             trees=st.slider('Số cây',10,200,100,10,key='lab_trees') if algorithm=='Random Forest' else 100
             st.caption('Độ sâu lớn có thể học quá sát train. Random Forest kết hợp nhiều cây; số cây lớn hơn tốn thêm thời gian.')
-            if st.button('Huấn luyện mô hình',type='primary',use_container_width=True,key='lab_fit'):
+            if st.button('Huấn luyện mô hình',type='primary',width="stretch",key='lab_fit'):
                 with st.spinner('Đang huấn luyện và kiểm định chéo...'):
                     try:
                         fitted,result=experiment(data,algorithm,depth,trees)
@@ -58,15 +58,15 @@ def training_page():
                 st.caption(f"Đối chứng CV: {result['baseline']:.2%} · Độ lệch chuẩn CV: {result['std']:.2%}")
                 fig=px.bar(x=list(range(1,6)),y=result['folds'],labels={'x':'Fold','y':'Accuracy'},text_auto='.1%')
                 fig.update_layout(height=260,margin=dict(l=10,r=10,t=15,b=10),yaxis=dict(range=[0,1],tickformat='.0%'))
-                st.plotly_chart(fig,use_container_width=True,key='lab_folds')
+                st.plotly_chart(fig,width="stretch",key='lab_folds')
                 st.caption('Chênh lệch Train − CV lớn là dấu hiệu cần kiểm tra overfitting, không phải kết luận tuyệt đối.')
     if st.session_state.get('lab_result') is not None:
         fitted=st.session_state.lab_model
         with st.expander('Giải thích mô hình vừa huấn luyện'):
             importance=pd.DataFrame({'Nhóm năng lực':[GROUP_NAMES[g] for g in FEATURES],'Mức độ quan trọng':fitted.feature_importances_})
-            st.plotly_chart(px.bar(importance,x='Mức độ quan trọng',y='Nhóm năng lực',orientation='h').update_layout(height=280),use_container_width=True,key='lab_importance')
+            st.plotly_chart(px.bar(importance,x='Mức độ quan trọng',y='Nhóm năng lực',orientation='h').update_layout(height=280),width="stretch",key='lab_importance')
             if st.session_state.lab_result['algorithm']=='Decision Tree':
-                st.plotly_chart(tree_figure(fitted),use_container_width=True,key='lab_tree')
+                st.plotly_chart(tree_figure(fitted),width="stretch",key='lab_tree')
                 st.caption('Ba tầng đầu của cây thực tế. Gini càng nhỏ, nút càng thuần nhất. Các nhánh sâu hơn được rút gọn.')
             st.caption('Feature Importance phản ánh đóng góp trong mô hình, không chứng minh quan hệ nhân quả.')
     st.divider()
@@ -81,7 +81,7 @@ def training_page():
         st.markdown(f'**Kết quả so sánh · {name}**')
         fig=px.bar(table,x='Cấu hình',y=['Train','CV trung bình'],barmode='group',color_discrete_sequence=['#94a3b8','#2563eb'])
         fig.update_layout(height=340,yaxis=dict(range=[0,1],tickformat='.0%'),legend_title_text='Chỉ số')
-        st.plotly_chart(fig,use_container_width=True,key='lab_compare')
-        st.dataframe(table.style.format({c:'{:.2%}' for c in table.columns if c!='Cấu hình'}),hide_index=True,use_container_width=True)
+        st.plotly_chart(fig,width="stretch",key='lab_compare')
+        st.dataframe(table.style.format({c:'{:.2%}' for c in table.columns if c!='Cấu hình'}),hide_index=True,width="stretch")
         st.download_button('Tải bảng thực nghiệm CSV',csv_export(table),'thuc_nghiem.csv','text/csv',key='lab_download')
     st.info('Trang Đánh giá mô hình trình bày kết quả test của cấu hình gốc đã lưu. Trang này chỉ nghiên cứu tham số; dữ liệu vẫn là mô phỏng.')

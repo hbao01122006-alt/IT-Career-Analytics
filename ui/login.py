@@ -31,26 +31,25 @@ def require_login():
     .block-container {max-width:1100px;padding-top:4rem;}
     .login-intro {padding:1rem .4rem;line-height:1.65;}
     </style>''', unsafe_allow_html=True)
-    hero('IT Career Analytics', 'Khám phá năng lực học tập · Định hướng nghề nghiệp CNTT', illustration=True)
-    left, right = st.columns([1.1, 1], gap='large')
-    with left:
-        st.markdown('### Từ kết quả học tập đến định hướng nghề nghiệp')
-        st.markdown('Phân tích điểm 12 môn học, trực quan hóa 4 nhóm năng lực và so sánh kết quả dự đoán của Decision Tree và Random Forest.')
-        st.markdown('**01** · Phân tích năng lực cá nhân\n\n**02** · Phân tích danh sách sinh viên\n\n**03** · Huấn luyện và đánh giá mô hình học máy')
-        st.caption('Đồ án chuyên ngành · Hoàng Gia Bảo · 24CNTT2')
+    hero('IT Career Analytics', 'Phân tích năng lực học tập và định hướng nghề nghiệp CNTT', illustration=True)
+    left, right = st.columns([1, 1.15], gap='large')
     with right:
+        st.markdown("### Từ điểm số đến kế hoạch học tập")
+        st.markdown("Xem thế mạnh của bạn qua **12 môn học** thuộc **4 nhóm năng lực**, sau đó chọn bài tập để rèn luyện.")
+        st.markdown("So sánh dự đoán của **Decision Tree** và **Random Forest** trên 600 hồ sơ mô phỏng.")
+        st.caption("Đồ án chuyên ngành · Hoàng Gia Bảo · 24CNTT2")
+    with left:
         with st.container(border=True):
             st.subheader('Đăng nhập')
-            st.caption('Nhập thông tin để truy cập hệ thống.')
             with st.form('login_form', clear_on_submit=False):
                 st.text_input('Tên đăng nhập', key='login_username', placeholder='Tên tài khoản')
                 st.text_input('Mật khẩu', type='password', key='login_password', placeholder='Nhập mật khẩu')
-                st.form_submit_button('Đăng nhập', type='primary', use_container_width=True, on_click=login_submit)
+                st.form_submit_button('Đăng nhập', type='primary', width="stretch", on_click=login_submit)
             if st.session_state.get('login_error'):
                 st.error(st.session_state.login_error)
             if 'CAREER_USERNAME' not in os.environ and 'CAREER_PASSWORD' not in os.environ:
                 st.caption(f'Tài khoản demo: {DEMO_USERNAME} · Mật khẩu: {DEMO_PASSWORD}')
-            st.caption('Xác thực demo phục vụ học tập, không phải hệ thống quản lý tài khoản thật.')
+            st.caption('Bản trình diễn học tập · Chỉ sử dụng dữ liệu mô phỏng.')
     st.stop()
 
 

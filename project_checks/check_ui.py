@@ -1,4 +1,4 @@
-"""Streamlit AppTest: kiểm tra luồng bốn trang. Không phải kiểm thử ảnh trình duyệt."""
+"""Streamlit AppTest: kiểm tra luồng năm trang. Không phải kiểm thử ảnh trình duyệt."""
 from pathlib import Path
 import sys
 
@@ -61,6 +61,7 @@ def run():
     assert app.session_state['personal_is_sample']
     click('Dùng lại bộ điểm mẫu')
     clean('reset demo')
+    assert any('Bài tập gợi ý' in el.value and '2,60' in el.value for el in app.markdown)
     assert app.number_input(key='score_co_so_lap_trinh').value == 9.0
     assert app.number_input(key='score_oop').value == 8.5
     app.selectbox(key='explain_model').set_value('Random Forest').run()
@@ -79,6 +80,8 @@ def run():
     app.selectbox(key='demo_case').set_value('tie').run()
     click('Áp dụng hồ sơ mẫu')
     clean('tied profile')
+    assert any('Bốn nhóm đồng điểm' in el.value for el in app.markdown)
+    assert not any('Lộ trình theo hướng' in el.value for el in app.markdown)
     assert set(app.session_state['personal_scores'].values()) == {7.5}
     click('Đăng xuất')
     clean('logout')

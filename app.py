@@ -5,8 +5,8 @@ import streamlit as st
 import plotly.express as px
 from sklearn.tree import export_text
 from core.preprocessing import (GROUPS, FEATURES, GROUP_NAMES, CAREER_BY_GROUP,
-                           SCORE_COLUMNS, ADVICE, EXAMPLE, strongest_groups,
-                           weakest_groups, read_csv_file, filter_results, csv_export)
+                           SCORE_COLUMNS, EXAMPLE, strongest_groups,
+                           read_csv_file, filter_results, csv_export)
 from core.career import ROADMAPS, rank_careers, weakest_subjects
 from ml.generate_data import DATA_PATH, SAMPLE_PATH
 from ml.train_model import load_models, model_bundle_signature
@@ -19,7 +19,8 @@ from ui.charts import group_bar, group_radar, confusion_chart, correlation_chart
 st.set_page_config(page_title="IT Career Analytics", page_icon="🎓", layout="wide")
 
 # Giao diện navy - trắng theo bản thiết kế đã duyệt. Không thay đổi logic ML.
-from ui.ui_style import apply_style, hero, process_strip, brand, section_label
+from ui.ui_style import apply_style, hero, brand, section_label
+from ui.summary import render_summary
 apply_style()
 
 # Kiem tra dang nhap truoc khi tai mo hinh va hien thi cac trang.
@@ -60,7 +61,7 @@ st.sidebar.markdown("**Hoàng Gia Bảo · 24CNTT2**")
 st.sidebar.caption("GVHD: TS. Phạm Anh Phương")
 st.sidebar.caption("Đồ án chuyên ngành · 2026")
 st.sidebar.caption("Đã đăng nhập: " + st.session_state.auth_user)
-st.sidebar.button("Đăng xuất", on_click=logout, use_container_width=True)
+st.sidebar.button("Đăng xuất", on_click=logout, width="stretch")
 
 
 def header(title, description):
@@ -74,22 +75,26 @@ def download_csv(label, df, file_name, key=None):
 def show_charts(row, key_prefix="profile"):
     left, right = st.columns(2)
     with left:
-        st.plotly_chart(group_bar(row), use_container_width=True, key=key_prefix+"_bar")
+        st.plotly_chart(group_bar(row), width="stretch", key=key_prefix+"_bar")
     with right:
-        st.plotly_chart(group_radar(row), use_container_width=True, key=key_prefix+"_radar")
+        st.plotly_chart(group_radar(row), width="stretch", key=key_prefix+"_radar")
 
 
 def result_table(frame):
     result = batch_with_missing(frame,model)
+    tied = (result["so_mon_co_diem"] == 12) & (result[FEATURES].nunique(axis=1) == 1)
+    result.loc[tied, "goi_y_theo_diem"] = "Chưa có hướng ưu tiên"
+    result.loc[tied, "top_huong_theo_diem"] = "Bốn hướng đồng hạng"
     result["mo_hinh"] = result["so_mon_co_diem"].map(lambda n:model_name if n==12 else "Chưa dự đoán")
     return result
 
 
 def show_ranking(row):
     st.markdown("**Xếp hạng hướng nghề nghiệp theo điểm nhóm**")
-    st.caption("Điểm /10 là trung bình 3 môn, không phải xác suất phù hợp nghề nghiệp. Đồng điểm được đồng hạng.")
+    st.caption("Điểm mỗi nhóm là trung bình ba môn trên thang 10. Các nhóm bằng điểm được xếp cùng hạng.")
     if row[FEATURES].max() == row[FEATURES].min():
-        st.info("Cả bốn nhóm bằng điểm; chưa có hướng ưu tiên dựa trên điểm học tập.")
+        st.info("Bốn nhóm đồng điểm. Chưa có hướng ưu tiên theo điểm học tập.")
+        return
     for item in rank_careers(row):
         with st.container(border=True):
             col1, col2 = st.columns([4, 1])
@@ -100,19 +105,11 @@ def show_ranking(row):
 
 
 def show_prediction(row, prediction):
-    st.subheader("Đối chiếu với mô hình học máy")
-    left, right = st.columns(2)
-    with left:
-        with st.container(border=True):
-            st.caption(f"Dự đoán của {model_name}")
-            st.markdown(f"**{prediction}**")
-    with right:
-        with st.container(border=True):
-            st.caption("Hướng có điểm nhóm cao nhất")
-            st.markdown("**" + " / ".join(CAREER_BY_GROUP[g] for g in strongest_groups(row)) + "**")
+    if row.max() == row.min():
+        st.caption("Bốn nhóm đồng điểm. Dự đoán dưới đây chỉ minh họa cách mô hình phân loại.")
+    st.write(f"**{model_name}** · {prediction}")
     if prediction not in [CAREER_BY_GROUP[g] for g in strongest_groups(row)]:
-        st.info("Hai phương pháp cho kết quả khác nhau: mô hình học từ các mẫu điểm có nhiễu, còn xếp hạng chỉ dựa vào trung bình nhóm. Không có đủ dữ liệu thực tế để khẳng định bên nào tư vấn đúng hơn.")
-    st.caption("Mô hình học trên nhãn nghề nghiệp mô phỏng; không phải công cụ xác định nghề nghiệp thực tế.")
+        st.info("Mô hình học từ các mẫu mô phỏng nên có thể dự đoán khác với hướng có điểm cao nhất.")
 
 
 def show_roadmap(group, scores):
@@ -130,7 +127,7 @@ def navigate(destination):
 
 def accuracy_summary():
     """Hiển thị kết quả thật từ metrics, không hard-code độ chính xác."""
-    st.markdown("**So sánh độ chính xác**")
+    st.caption("Độ chính xác trên tập kiểm thử")
     entries = [(name, item["accuracy"]) for name,item in metrics["models"].items()]
     entries.append(("Quy tắc điểm cao nhất",metrics["baseline_accuracy"]))
     for name, value in entries:
@@ -138,51 +135,41 @@ def accuracy_summary():
         left.write(name)
         right.markdown(f"**{value:.2%}**")
         st.progress(float(value))
-    st.caption(f"Cùng tập kiểm thử {metrics['n_test']} mẫu mô phỏng. Không phải độ tin cậy tư vấn nghề nghiệp.")
+    st.caption("Kết quả trên dữ liệu mô phỏng chỉ dùng để so sánh các phương pháp.")
 
 
 def home_page():
-    header("Hệ thống phân tích năng lực học tập và định hướng nghề nghiệp CNTT", "Ứng dụng Decision Tree và Random Forest để phân tích kết quả học tập, đối chiếu phương pháp và gợi ý hướng phát triển nghề nghiệp.")
-    process_strip()
-    for col,(label,value) in zip(st.columns(4),[("Hồ sơ mô phỏng",metrics["n_total"]),("Môn học",12),("Nhóm năng lực",4),("Mô hình học máy",2)]):
-        col.metric(label,value)
-    section_label("Bắt đầu sử dụng", "Từ dữ liệu đến mô hình và kết quả định hướng")
-    cards = [
-        ("01 · Phân tích cá nhân", "Nhập điểm, biểu đồ năng lực và giải thích dự đoán.", "Hồ sơ năng lực"),
-        ("02 · Phân tích dữ liệu", "Đọc CSV, thống kê, tương quan và phân tích danh sách.", "Phân tích danh sách"),
-        ("03 · Huấn luyện mô hình", "Thử tham số, huấn luyện thật và kiểm định chéo.", "Huấn luyện mô hình"),
-        ("04 · Đánh giá mô hình", "So sánh Accuracy, ma trận nhầm lẫn và nhận xét.", "Đánh giá mô hình")]
-    for i,(col,item) in enumerate(zip(st.columns(4),cards)):
-        with col:
-            with st.container(border=True):
-                st.markdown(f"**{item[0]}**")
-                st.write(item[1])
-                st.button("Mở chức năng",key=f"home_core_{i}",on_click=navigate,args=(item[2],),use_container_width=True,type="primary" if i==0 else "secondary")
-    section_label("Minh họa và kết quả nghiên cứu", "Dữ liệu mẫu · Kết quả được tính từ mô hình lưu sẵn")
-    left,right=st.columns([1.25,1],gap="large")
-    example=summarize(normalize_scores(EXAMPLE))
-    row=pd.Series(example['groups'],index=FEATURES,dtype=float)
+    header("Định hướng nghề nghiệp CNTT", "Từ điểm 12 môn học đến bốn nhóm năng lực và gợi ý thực hành.")
+    left, right = st.columns([1.13, 1], gap="medium")
     with left:
         with st.container(border=True):
-            st.plotly_chart(group_radar(row),use_container_width=True,key="home_radar",config={"displayModeBar":False})
-            st.caption("Hướng nổi bật theo điểm học tập")
-            st.markdown("### "+" / ".join(CAREER_BY_GROUP[g] for g in strongest_groups(row)))
-            st.button("Phân tích bộ điểm mẫu",on_click=apply_demo,args=('software',True),type="primary",use_container_width=True,key="home_example")
+            section_label("Khám phá hồ sơ mẫu", "Chọn một tình huống để xem điểm hoặc nhập hồ sơ riêng.")
+            case = st.selectbox("Tình huống", list(DEMO_NAMES), format_func=DEMO_NAMES.get, key="demo_case")
+            sample = summarize(demo_scores(case))
+            if sample["complete"]:
+                row = pd.Series(sample["groups"], dtype=float)
+                st.plotly_chart(group_bar(row), key="home_scores", config={"displayModeBar":False})
+            else:
+                st.info(f"Đã có điểm {sample['n']}/12 môn. Điểm 0 vẫn được tính. Hồ sơ thiếu môn sẽ tạm dừng dự đoán.")
+            st.button("Áp dụng hồ sơ mẫu",on_click=apply_demo,args=(case,True),type="primary",width="stretch")
+            st.caption("Áp dụng mẫu sẽ thay điểm đang nhập trong phiên này.")
     with right:
         with st.container(border=True):
+            section_label("Phân tích điểm", "Xem năng lực cá nhân hoặc tải lên bảng điểm của cả lớp.")
+            st.button("Mở hồ sơ cá nhân", key="home_core_0",on_click=navigate,args=("Hồ sơ năng lực",), width="stretch")
+            st.button("Phân tích tệp CSV",key="home_core_1",on_click=navigate,args=("Phân tích danh sách",),width="stretch")
+        with st.container(border=True):
+            section_label("Kết quả thử nghiệm", f"{metrics['n_train']} hồ sơ huấn luyện · {metrics['n_test']} hồ sơ kiểm thử")
             accuracy_summary()
-            st.button("Xem đánh giá mô hình",on_click=navigate,args=("Đánh giá mô hình",),use_container_width=True,key="home_accuracy")
-    with st.expander("Thử nhanh bằng hồ sơ mẫu", expanded=False):
-        st.caption("Điểm minh họa, không phải dữ liệu sinh viên thật. Áp dụng mẫu sẽ thay hồ sơ trong phiên hiện tại.")
-        demo_col, apply_col = st.columns([3,1])
-        case = demo_col.selectbox("Tình huống",list(DEMO_NAMES),format_func=DEMO_NAMES.get,key="demo_case")
-        apply_col.button("Áp dụng hồ sơ mẫu",on_click=apply_demo,args=(case,True),use_container_width=True)
+            a,b=st.columns(2)
+            a.button("Huấn luyện", key="home_core_2", on_click=navigate,args=("Huấn luyện mô hình",),width="stretch")
+            b.button("Xem đánh giá",key="home_core_3",on_click=navigate,args=("Đánh giá mô hình",),width="stretch")
     with st.expander("Nguồn dữ liệu và phạm vi đề tài"):
         st.write("600 bản ghi được tạo bằng NumPy, 150 mẫu mỗi nhãn mô phỏng. Nhãn được chọn trước khi sinh điểm; chưa kiểm chứng trên sinh viên thật.")
         data=pd.read_csv(DATA_PATH)
-        st.dataframe(data.head(5),hide_index=True,use_container_width=True)
+        st.dataframe(data.head(5),hide_index=True,width="stretch")
         download_csv("Tải dữ liệu huấn luyện (CSV)",data,"student_career_data.csv")
-    st.caption("Mục tiêu: rèn luyện Python, phân tích dữ liệu và thử nghiệm hai mô hình phân loại; không quyết định nghề nghiệp thay sinh viên.")
+
 
 
 def apply_demo(case='software', open_profile=False):
@@ -202,14 +189,14 @@ def blank_personal():
 
 
 def personal_page():
-    header("Phân tích năng lực cá nhân", "Nhập điểm 12 môn học, xem bốn nhóm năng lực và đối chiếu kết quả của hai mô hình học máy.")
+    header("Năng lực cá nhân", "Nhập điểm rồi chọn Phân tích kết quả để cập nhật nhận xét và biểu đồ.")
     form_col, result_col = st.columns([1.05,1.45],gap="medium")
     with form_col:
         with st.container(border=True):
             st.subheader("1. Nhập điểm học tập")
             a,b=st.columns(2)
-            a.button("Dùng lại bộ điểm mẫu", on_click=apply_demo, use_container_width=True)
-            b.button("Nhập hồ sơ trống", on_click=blank_personal, use_container_width=True)
+            a.button("Dùng lại bộ điểm mẫu", on_click=apply_demo, width="stretch")
+            b.button("Nhập hồ sơ trống", on_click=blank_personal, width="stretch")
             st.caption("Thang điểm 0–10. Để trống môn chưa học; điểm 0 là điểm hợp lệ. Mỗi nhóm gồm 3 môn trọng số bằng nhau.")
             with st.form("personal_form"):
                 inputs = {}
@@ -225,7 +212,7 @@ def personal_page():
                                 if key not in st.session_state or (value is not None and not isinstance(value,float)):
                                     st.session_state[key] = None if value is None else float(value)
                                 inputs[code] = st.number_input(subject,min_value=0.0,max_value=10.0,value=None,step=0.1,format="%.2f",key=key)
-                submitted = st.form_submit_button("Phân tích kết quả",type="primary",use_container_width=True)
+                submitted = st.form_submit_button("Phân tích kết quả",type="primary",width="stretch")
             if submitted:
                 try:
                     inputs = summarize(inputs)["scores"]
@@ -249,45 +236,33 @@ def personal_results():
         show_partial(summary)
         return
     row=pd.Series(summary['groups'],index=FEATURES,dtype=float)
-    best,worst=strongest_groups(row),weakest_groups(row)
+    best=strongest_groups(row)
+    balanced = len(best) == len(FEATURES)
+    render_summary(summary)
     a,b,c=st.columns(3)
     a.metric("Trung bình 12 môn",f"{summary['mean']:.2f}/10")
     b.metric("Điểm nhóm cao nhất",f"{row.max():.2f}/10")
     c.metric("Điểm nhóm thấp nhất",f"{row.min():.2f}/10")
     radar_tab, bar_tab = st.tabs(["Biểu đồ Radar", "Biểu đồ cột"])
     with radar_tab:
-        st.plotly_chart(group_radar(row),use_container_width=True,key="personal_radar",config={"displayModeBar":False})
+        st.plotly_chart(group_radar(row),width="stretch",key="personal_radar",config={"displayModeBar":False})
     with bar_tab:
-        st.plotly_chart(group_bar(row),use_container_width=True,key="personal_bar",config={"displayModeBar":False})
-    if len(best)==len(FEATURES):
-        st.info("Bốn nhóm đồng điểm; chưa có thế mạnh hoặc hạn chế tương đối theo điểm.")
-    else:
-        left,right=st.columns(2)
-        with left:
-            with st.container(border=True):
-                st.caption("NHÓM NỔI BẬT")
-                st.markdown("**"+" / ".join(GROUP_NAMES[g] for g in best)+"**")
-        with right:
-            with st.container(border=True):
-                st.caption("NHÓM CẦN CẢI THIỆN TƯƠNG ĐỐI")
-                st.markdown("**"+" / ".join(GROUP_NAMES[g] for g in worst)+"**")
-                for g in worst: st.write(ADVICE[g])
+        st.plotly_chart(group_bar(row),width="stretch",key="personal_bar",config={"displayModeBar":False})
     with st.expander("Xem công thức tính 4 đặc trưng"):
         for g,(name,_,courses) in GROUPS.items():
             formula=" + ".join(f"{scores[c]:.2f}" for c in courses)
             st.write(f"{name}: ({formula}) / 3 = {row[g]:.2f}")
         st.caption("Trung bình cộng của các môn đã chọn, không phải GPA theo tín chỉ.")
     st.divider()
-    st.subheader("3. Định hướng nghề nghiệp")
-    with st.container(border=True):
-        st.caption("HƯỚNG NỔI BẬT THEO ĐIỂM HỌC TẬP")
-        st.markdown("### "+" / ".join(CAREER_BY_GROUP[g] for g in best))
-        st.caption("Gợi ý tham khảo theo điểm trung bình nhóm; nếu đồng điểm, các hướng được đồng hạng.")
-    with st.expander("Xem xếp hạng 4 hướng nghề nghiệp"):
-        show_ranking(row)
+    st.subheader("3. So sánh dự đoán")
+    if not balanced:
+        with st.expander("Xem xếp hạng 4 hướng nghề nghiệp"):
+            show_ranking(row)
+    else:
+        st.caption("Khi bốn nhóm bằng điểm, hai dự đoán bên dưới chỉ dùng để minh họa thuật toán.")
     frame=pd.DataFrame([row],columns=FEATURES)
     predictions={name:str(m.predict(frame)[0]) for name,m in models.items()}
-    st.markdown("**Đối chiếu kết quả hai mô hình học máy**")
+
     for col,(name,pred) in zip(st.columns(2),predictions.items()):
         with col:
             with st.container(border=True):
@@ -297,10 +272,11 @@ def personal_results():
         st.info("Các phương pháp có kết quả khác nhau. Mô hình học trên nhãn mô phỏng, còn xếp hạng dựa vào trung bình nhóm. Chưa có cơ sở thực tế để khẳng định phương pháp nào tư vấn đúng hơn.")
     chosen=st.selectbox("Chọn mô hình để xem giải thích",list(models),key="explain_model")
     explain_page_section(models,chosen,scores)
-    st.markdown("**Khuyến nghị học tập theo hướng có điểm cao nhất**")
-    for g in best:
-        with st.expander(CAREER_BY_GROUP[g],expanded=len(best)==1):
-            show_roadmap(g,scores)
+    if not balanced:
+        st.markdown("**Lộ trình theo hướng có điểm cao nhất**")
+        for g in best:
+            with st.expander(CAREER_BY_GROUP[g], expanded=len(best) == 1):
+                show_roadmap(g, scores)
     result=result_table(pd.DataFrame([scores]))
     # Tệp kết quả chứa cả hai dự đoán, đúng với nội dung đang hiển thị.
     result=result.drop(columns=['goi_y_mo_hinh','mo_hinh'])
@@ -311,11 +287,13 @@ def personal_results():
 def batch_page():
     header("Phân tích dữ liệu", "Khám phá bộ dữ liệu huấn luyện hoặc phân tích danh sách sinh viên từ CSV.")
     from ui.data_analysis import training_data_overview
-    with st.expander("Khám phá 600 hồ sơ huấn luyện · phân bố điểm và tương quan 12 môn",expanded=False):
+    with st.expander("Khám phá 600 hồ sơ mô phỏng · phân bố điểm và tương quan 12 môn",expanded=False):
         training_data_overview(pd.read_csv(DATA_PATH))
     demo = pd.read_csv(SAMPLE_PATH, dtype={"ma_sinh_vien": str})
     st.subheader("1. Nhập danh sách điểm")
-    with st.expander("Tải dữ liệu mẫu và hướng dẫn định dạng"):
+    st.download_button("Tải CSV minh họa 4 tình huống", SAMPLE_PATH.with_name("Demo_4_tinh_huong.csv").read_bytes(),
+                       "Demo_4_tinh_huong.csv", "text/csv")
+    with st.expander("Tải thêm dữ liệu mẫu và xem định dạng"):
         download_csv("Tải CSV mẫu 8 sinh viên", demo, "sample_students.csv")
         for filename in ("sample_students_partial.csv", "demo_cases.csv"):
             path=SAMPLE_PATH.with_name(filename)
@@ -347,8 +325,8 @@ def batch_page():
     st.caption("Thống kê nhóm, dự đoán và tương quan chỉ dùng các hồ sơ đủ điểm; không tự điền điểm thiếu.")
     if not full.empty:
         left,right=st.columns(2)
-        with left: st.plotly_chart(group_bar(full[FEATURES].mean()),use_container_width=True,key="batch_overview_bar")
-        with right: st.plotly_chart(career_chart(full),use_container_width=True)
+        with left: st.plotly_chart(group_bar(full[FEATURES].mean()),width="stretch",key="batch_overview_bar")
+        with right: st.plotly_chart(career_chart(full),width="stretch")
     else:
         st.info("Chưa có hồ sơ đủ 12 điểm để thống kê dự đoán.")
     st.subheader("3. Bảng kết quả")
@@ -357,10 +335,12 @@ def batch_page():
     search = st.text_input("Tìm mã sinh viên")
     filtered = filter_results(result, f, search)
     st.caption(f"Hiển thị {len(filtered)} / {len(result)} dòng · {model_name}")
-    names = {"ma_sinh_vien":"Mã sinh viên", "diem_tb_12_mon":"TB môn có điểm", "so_mon_co_diem":"Số môn có điểm", **{f"so_mon_{g}": f"Số môn · {GROUP_NAMES[g]}" for g in FEATURES}, "nhom_noi_bat":"Nhóm nổi bật",
+    names = {"nhan_xet":"Nhận xét học tập", "ma_sinh_vien":"Mã sinh viên", "diem_tb_12_mon":"TB môn có điểm", "so_mon_co_diem":"Số môn có điểm", **{f"so_mon_{g}": f"Số môn · {GROUP_NAMES[g]}" for g in FEATURES}, "nhom_noi_bat":"Nhóm nổi bật",
              "nhom_can_cai_thien":"Nhóm cần cải thiện", "goi_y_theo_diem":"Hướng điểm cao nhất",
-             "goi_y_mo_hinh":"Dự đoán AI", "top_huong_theo_diem":"Xếp hạng theo điểm", "mo_hinh":"Mô hình", **GROUP_NAMES}
-    st.dataframe(filtered.rename(columns=names), hide_index=True, use_container_width=True)
+             "goi_y_mo_hinh":"Mô hình dự đoán", "top_huong_theo_diem":"Xếp hạng theo điểm", "mo_hinh":"Mô hình", **GROUP_NAMES}
+    primary = ["ma_sinh_vien","so_mon_co_diem","goi_y_theo_diem","goi_y_mo_hinh","nhan_xet"]
+    ordered = primary + [col for col in filtered if col not in primary]
+    st.dataframe(filtered[ordered].rename(columns=names), hide_index=True, width="stretch")
     left, right = st.columns(2)
     with left:
         download_csv("Xuất toàn bộ kết quả", result, "ket_qua_danh_sach.csv")
@@ -375,6 +355,7 @@ def batch_page():
                                format_func=lambda i: f"Dòng {i+1} · {result.loc[i, 'ma_sinh_vien']}")
             if result.loc[idx,"so_mon_co_diem"]==12:
                 row = result.loc[idx, FEATURES].astype(float)
+                render_summary(summarize({c:df.loc[idx,c] for c in SCORE_COLUMNS}))
                 show_charts(row, "batch_detail")
                 show_ranking(row)
                 show_prediction(row, result.loc[idx, "goi_y_mo_hinh"])
@@ -382,7 +363,7 @@ def batch_page():
                 show_partial(summarize({c:df.loc[idx,c] for c in SCORE_COLUMNS}))
     with st.expander("Ma trận tương quan nhóm năng lực"):
         if len(full) >= 2 and (full[FEATURES].nunique() > 1).all():
-            st.plotly_chart(correlation_chart(full), use_container_width=True)
+            st.plotly_chart(correlation_chart(full), width="stretch")
             st.caption("Tương quan Pearson mô tả liên hệ tuyến tính, không chứng minh nhân quả.")
         else:
             st.info("Cần ít nhất hai dòng và điểm mỗi nhóm phải có biến thiên.")
@@ -398,7 +379,7 @@ def evaluation_page():
     st.caption("600 mẫu mô phỏng; 4 nhãn, mỗi nhãn 150 mẫu. Mô hình nhận 4 điểm trung bình nhóm; không nhận mã sinh viên.")
     with st.expander("Xem dữ liệu và tải CSV huấn luyện"):
         data=pd.read_csv(DATA_PATH)
-        st.dataframe(data.head(20),hide_index=True,use_container_width=True)
+        st.dataframe(data.head(20),hide_index=True,width="stretch")
         download_csv("Tải bộ dữ liệu",data,"student_career_data.csv")
     st.subheader("2. So sánh độ chính xác")
     rows = [{"Phương pháp": name, "Accuracy": item["accuracy"],
@@ -409,16 +390,16 @@ def evaluation_page():
     table = pd.DataFrame(rows)
     fig = px.bar(table, x="Accuracy", y="Phương pháp", orientation="h", text_auto=".2%", color="Phương pháp", color_discrete_sequence=["#2563eb","#0e7490","#64748b"])
     fig.update_layout(showlegend=False, height=280, margin=dict(l=0,r=20,t=15,b=0), xaxis=dict(range=[0,1], tickformat=".0%"))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     st.caption("Accuracy = số mẫu dự đoán đúng / số mẫu kiểm thử. Chia phân tầng, random_state = 42. Khi đồng điểm, quy tắc chọn nhóm xuất hiện trước để tính Accuracy.")
-    st.dataframe(table.style.format({"Accuracy":"{:.2%}"}),hide_index=True,use_container_width=True)
+    st.dataframe(table.style.format({"Accuracy":"{:.2%}"}),hide_index=True,width="stretch")
     best = max(rows, key=lambda r: r["Accuracy"])
     st.info(f'Kết quả cao nhất trên tập kiểm thử này: {best["Phương pháp"]} ({best["Accuracy"]:.2%}). Không đồng nghĩa tư vấn nghề nghiệp tốt nhất trong thực tế.')
     st.subheader(f"3. Chi tiết · {model_name}")
     item = metrics["models"][model_name]
     left, right = st.columns([3,2])
     with left:
-        st.plotly_chart(confusion_chart(item["confusion_matrix"]), use_container_width=True)
+        st.plotly_chart(confusion_chart(item["confusion_matrix"]), width="stretch")
         st.caption("Hàng: nhãn mô phỏng. Cột: dự đoán. Đường chéo là số dự đoán đúng.")
     with right:
         importance = pd.Series({GROUP_NAMES[g]: v for g, v in item["feature_importance"].items()})
@@ -428,8 +409,8 @@ def evaluation_page():
     report = item["classification_report"]
     classes = metrics["labels"] + ["macro avg", "weighted avg"]
     report_table = pd.DataFrame({label: report[label] for label in classes}).T
-    st.markdown("**Classification Report**")
-    st.dataframe(report_table.round(3), use_container_width=True)
+    st.markdown("**Báo cáo phân loại (Classification Report)**")
+    st.dataframe(report_table.round(3), width="stretch")
     st.caption("Precision: tỷ lệ dự đoán đúng trong các mẫu được gán nhãn. Recall: tỷ lệ tìm đúng trong các mẫu thực sự thuộc nhãn mô phỏng. F1: trung bình điều hòa của precision và recall.")
     with st.expander("Quy tắc Decision Tree (3 mức đầu)"):
         st.code(export_text(models["Decision Tree"], feature_names=FEATURES, max_depth=3), language="text")

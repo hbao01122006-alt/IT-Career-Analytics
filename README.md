@@ -22,6 +22,14 @@ Hoàng Gia Bảo · 24CNTT2 · GVHD: TS. Phạm Anh Phương.
 - Huấn luyện mô hình: chọn DT/RF, chỉnh độ sâu/số cây, fit thật trên 480 mẫu; đánh giá 5-fold CV, so sánh cấu hình, biểu đồ cây và feature importance. Không ghi đè mô hình gốc.
 - Đánh giá mô hình: test cố định 120 mẫu, Accuracy, confusion matrix, classification report, kiểm định chéo, đối chứng điểm cao nhất.
 
+## Demo trong hai phút
+
+1. Trong **Tổng quan**, chọn mẫu 01 rồi bấm **Áp dụng hồ sơ mẫu**. Nhóm lập trình đạt 8,80 và nhóm mạng đạt 6,20. Phần nhận xét nêu chênh lệch 2,60 điểm và gợi ý bài tập môn Mạng máy tính.
+2. Trở lại **Tổng quan** và áp dụng mẫu 05. Bốn nhóm đều đạt 7,50 nên không có hướng ưu tiên. Hai dự đoán chỉ minh họa cách phân loại của mô hình.
+3. Trong **Phân tích dữ liệu**, tải CSV minh họa 4 tình huống rồi nhập lại tệp. Ba dòng đủ điểm được dự đoán. Dòng DEMO06 có điểm 0 hợp lệ và thiếu 3 môn nên chưa dự đoán. Chọn **Xuất toàn bộ kết quả** để xem cột `nhan_xet`.
+
+Nhận xét trong `core/feedback.py` dùng quy tắc so sánh trung bình bốn nhóm. Bài tập minh họa ứng với một môn có điểm thấp nhất trong các nhóm có trung bình thấp nhất. Khi nhiều môn cùng điểm, ứng dụng chọn môn đầu tiên theo thứ tự hiển thị. Hai mô hình học máy dự đoán riêng, độc lập với nhận xét.
+
 ## Mã nguồn
 
 - `core/`: tiền xử lý, hồ sơ, xếp hạng nghề, xác thực, hồ sơ demo.
@@ -44,7 +52,6 @@ Bản này loại bỏ mã chatbot, khảo sát sở thích, lưu lịch sử, m
 
 600 mẫu là dữ liệu tổng hợp bằng NumPy, nhãn nghề nghiệp được tạo trước khi sinh điểm, không phải kết quả nghề nghiệp thật. Mô hình gốc dùng 480 train, 120 test (seed 42, stratify); các thử nghiệm tham số chỉ dùng train/CV. Không thay đổi dữ liệu để tăng Accuracy. Quy tắc điểm cao nhất đạt 76,67%, DT 63,33%, RF 73,33% trên test mô phỏng. Không kết luận ML tư vấn nghề nghiệp tốt hơn quy tắc, hay có khả năng tư vấn chính xác trong thực tế. Tính tương quan và feature importance không chứng minh nhân quả. Dữ liệu thiếu không tự điền và không chạy ML khi thiếu môn.
 
-Đã chạy 62/62 kiểm thử logic trong môi trường bàn giao; không cài được Streamlit tại đây nên cần xác nhận giao diện và AppTest trên Windows. Mã nguồn và dữ liệu đều có trong ZIP; chưa làm báo cáo Word hoặc slide.
 
 ## Deploy Railway
 

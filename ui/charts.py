@@ -14,7 +14,7 @@ def group_bar(row):
                            text=[f"{x:.2f}" for x in values], textposition="outside",
                            cliponaxis=False, hovertemplate="%{x}: %{y:.2f}/10<extra></extra>"))
     fig.update_layout(title="Điểm trung bình theo nhóm", yaxis=dict(title="Điểm / 10", range=[0, 10], dtick=2),
-                      xaxis_title=None, height=340, margin=dict(l=10,r=10,t=50,b=10), showlegend=False)
+                      xaxis_title=None, height=286, margin=dict(l=10,r=10,t=58,b=10), showlegend=False)
     return fig
 
 
@@ -23,8 +23,8 @@ def group_radar(row):
     fig = go.Figure(go.Scatterpolar(r=values + [values[0]], theta=SHORT_NAMES + [SHORT_NAMES[0]],
                                     fill="toself", line=dict(color="#2563eb", width=3),
                                     fillcolor="rgba(37,99,235,0.20)", name="Điểm trung bình"))
-    fig.update_layout(title="Bức tranh năng lực", polar=dict(radialaxis=dict(visible=True, range=[0,10], dtick=2)),
-                      height=340, margin=dict(l=55,r=55,t=50,b=35), showlegend=False)
+    fig.update_layout(title="Điểm của bốn nhóm", polar=dict(radialaxis=dict(visible=True, range=[0,10], dtick=2)),
+                      height=340, margin=dict(l=69,r=69,t=64,b=36), showlegend=False)
     return fig
 
 
@@ -51,9 +51,9 @@ def correlation_chart(features):
 
 def career_chart(result):
     counts = result["goi_y_mo_hinh"].value_counts().reindex(CAREERS, fill_value=0)
-    fig = px.bar(x=counts.values, y=counts.index, orientation="h", text=counts.values,
+    fig = px.bar(x=counts.values, y=counts.index, orientation="h", text=counts.values, color=counts.index, color_discrete_map=dict(zip(CAREERS,COLORS)),
                  labels={"x":"Số sinh viên", "y":"Hướng nghề nghiệp"}, title="Phân bố gợi ý của mô hình")
-    fig.update_layout(height=330, margin=dict(l=10,r=10,t=50,b=10))
+    fig.update_layout(showlegend=False,height=330, margin=dict(l=10,r=10,t=50,b=10))
     return fig
 
 
