@@ -23,9 +23,9 @@ from ui.ui_style import apply_style, hero, brand, section_label
 from ui.summary import render_summary
 apply_style()
 
-# Kiem tra dang nhap truoc khi tai mo hinh va hien thi cac trang.
-from ui.login import require_login, logout
-require_login()
+# Cả hai chế độ dùng chung mô hình gốc, mỗi phiên có dữ liệu riêng.
+from ui.login import require_session, logout
+require_session()
 
 
 @st.cache_resource
@@ -60,8 +60,13 @@ st.sidebar.divider()
 st.sidebar.markdown("**Hoàng Gia Bảo · 24CNTT2**")
 st.sidebar.caption("GVHD: TS. Phạm Anh Phương")
 st.sidebar.caption("Đồ án chuyên ngành · 2026")
-st.sidebar.caption("Đã đăng nhập: " + st.session_state.auth_user)
-st.sidebar.button("Đăng xuất", on_click=logout, width="stretch")
+if st.session_state.get("guest_mode", False):
+    st.sidebar.markdown("**Chế độ khách**")
+    st.sidebar.caption("Khi thoát, điểm đã nhập và kết quả thử nghiệm sẽ được xóa khỏi phiên.")
+    st.sidebar.button("Thoát chế độ khách", on_click=logout, width="stretch")
+else:
+    st.sidebar.caption("Đã đăng nhập: " + st.session_state.auth_user)
+    st.sidebar.button("Đăng xuất", on_click=logout, width="stretch")
 
 
 def header(title, description):

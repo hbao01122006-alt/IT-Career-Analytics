@@ -10,9 +10,13 @@ Hoàng Gia Bảo · 24CNTT2 · GVHD: TS. Phạm Anh Phương.
 2. Cài Python 3.12 (khuyến nghị) nếu chưa có. Mở Terminal → New Terminal.
 3. Chạy `python start.py`. Lần đầu cần Internet để tạo môi trường ảo và cài thư viện.
 4. Mở địa chỉ Local URL, mặc định http://localhost:8501.
-5. Đăng nhập demo: `sinhvien` / `Demo@123`. Dừng app bằng Ctrl+C.
+5. Chọn **Trải nghiệm với tư cách khách** hoặc đăng nhập demo cục bộ bằng `sinhvien` / `Demo@123`. Dừng app bằng Ctrl+C.
 
-Đăng nhập chỉ phục vụ demo cục bộ. Có thể đặt cả hai biến môi trường `CAREER_USERNAME`, `CAREER_PASSWORD` để thay tài khoản mặc định; không phải hệ thống tài khoản production. Không cần API Key.
+## Truy cập khi chấm đồ án
+
+Mở đường dẫn Railway và chọn **Trải nghiệm với tư cách khách** ngay dưới nút Đăng nhập. Khách dùng được cả năm trang, bao gồm tải CSV và huấn luyện thử. Chọn **Thoát chế độ khách** ở thanh bên để xóa trạng thái phiên và về màn hình đầu.
+
+Đây là bản demo công khai. Bất kỳ ai có đường dẫn đều có thể dùng các chức năng trên. Chỉ sử dụng dữ liệu mô phỏng. Tài khoản cấu hình bằng `CAREER_USERNAME` và `CAREER_PASSWORD` vẫn đăng nhập được. Chế độ khách có cờ riêng, không sử dụng mật khẩu của tài khoản. Không cần API key.
 
 ## Năm trang chính
 

@@ -31,11 +31,34 @@ def run():
     click('Đăng nhập')
     assert len(app.error) == 1 and not len(app.exception)
     assert not len(app.sidebar.radio)
+    click('Trải nghiệm với tư cách khách')
+    clean('guest access after a failed login')
+    assert app.session_state['guest_mode']
+    for key in ('authenticated', 'auth_user', 'login_error', 'login_username', 'login_password'):
+        assert key not in app.session_state
+    for page in PAGES:
+        app.sidebar.radio(key='nav').set_value(page).run()
+        clean('guest ' + page)
+    app.sidebar.radio(key='nav').set_value('Huấn luyện mô hình').run()
+    click('Huấn luyện mô hình')
+    clean('guest training')
+    assert app.session_state['lab_result']['n_train'] == 480
+    app.sidebar.radio(key='nav').set_value('Tổng quan').run()
+    app.selectbox(key='demo_case').set_value('tie').run()
+    click('Áp dụng hồ sơ mẫu')
+    assert set(app.session_state['personal_scores'].values()) == {7.5}
+    click('Thoát chế độ khách')
+    clean('guest exit')
+    assert not len(app.sidebar.radio)
+    for key in ('guest_mode', 'nav', 'personal_scores', 'lab_result', 'lab_model', 'score_oop'):
+        assert key not in app.session_state
     app.text_input(key='login_username').set_value(username)
     app.text_input(key='login_password').set_value(password)
     click('Đăng nhập')
     clean('authenticated home')
     assert app.session_state['authenticated']
+    assert 'guest_mode' not in app.session_state
+    assert app.session_state['personal_scores']['oop'] == 8.5
     assert 'login_password' not in app.session_state
     for page in PAGES:
         app.sidebar.radio(key='nav').set_value(page).run()

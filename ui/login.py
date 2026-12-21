@@ -1,4 +1,4 @@
-"""Trang dang nhap; trang chinh chi duoc hien thi sau khi xac thuc."""
+"""Chọn đăng nhập hoặc mở phiên khách cho bản trình diễn."""
 import os
 import streamlit as st
 from core.auth import authenticate, clear_session, DEMO_USERNAME, DEMO_PASSWORD
@@ -22,14 +22,21 @@ def login_submit():
         st.session_state.login_error = 'Tên đăng nhập hoặc mật khẩu không đúng.'
 
 
-def require_login():
-    """Chan toan bo dashboard truoc khi khoi tao mo hinh hoac nhap diem."""
-    if st.session_state.get('authenticated', False):
+def start_guest():
+    """Khách dùng dữ liệu của phiên mới và không có danh tính tài khoản."""
+    clear_session(st.session_state)
+    st.session_state.guest_mode = True
+
+
+def require_session():
+    """Chỉ tải mô hình sau khi người dùng chọn cách truy cập."""
+    if st.session_state.get('authenticated', False) or st.session_state.get('guest_mode', False):
         return
     st.markdown('''<style>
     [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {display:none!important;}
     .block-container {max-width:1100px;padding-top:4rem;}
-    .login-intro {padding:1rem .4rem;line-height:1.65;}
+    .st-key-guest_entry button {background:#eff6ff;color:#1e40af;border:1px solid #93b9f8;}
+    .st-key-guest_entry button:hover {background:#dbeafe;border-color:#2563eb;}
     </style>''', unsafe_allow_html=True)
     hero('IT Career Analytics', 'Phân tích năng lực học tập và định hướng nghề nghiệp CNTT', illustration=True)
     left, right = st.columns([1, 1.15], gap='large')
@@ -49,7 +56,9 @@ def require_login():
                 st.error(st.session_state.login_error)
             if 'CAREER_USERNAME' not in os.environ and 'CAREER_PASSWORD' not in os.environ:
                 st.caption(f'Tài khoản demo: {DEMO_USERNAME} · Mật khẩu: {DEMO_PASSWORD}')
-            st.caption('Bản trình diễn học tập · Chỉ sử dụng dữ liệu mô phỏng.')
+            st.button('Trải nghiệm với tư cách khách', key='guest_entry',
+                      width='stretch', on_click=start_guest)
+            st.caption('Không cần tài khoản. Vui lòng chỉ dùng dữ liệu mô phỏng.')
     st.stop()
 
 
